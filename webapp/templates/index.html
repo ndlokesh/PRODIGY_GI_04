@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pix2pix Studio — Image Translation</title>
+  <meta name="description" content="AI-powered image-to-image translation using pix2pix, CycleGAN, and SPADE. Upload any image and transform it instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ── Animated background ─────────────────────────────────────── -->
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- ── Header ──────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">pix2pix<span class="logo-accent"> Studio</span></span>
+        <span class="logo-sub">Image Translation AI</span>
+      </div>
+    </div>
+    <div class="header-status" id="device-badge">
+      <span class="status-dot"></span>
+      <span id="device-label">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main layout ──────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Left panel: controls -->
+  <aside class="panel panel-left">
+
+    <!-- Model selector -->
+    <section class="card" id="model-card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        Model
+      </h2>
+      <div class="model-grid" id="model-grid">
+        <!-- filled by JS -->
+      </div>
+    </section>
+
+    <!-- Checkpoint upload -->
+    <section class="card" id="ckpt-card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Load Checkpoint
+      </h2>
+      <p class="card-hint">Upload a .pth file to use trained weights. Without one, the model runs in <em>demo mode</em> (random weights).</p>
+      <label class="ckpt-upload" id="ckpt-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span id="ckpt-label-text">Click to upload .pth checkpoint</span>
+        <input type="file" id="ckpt-file" accept=".pth" hidden />
+      </label>
+      <div class="ckpt-status hidden" id="ckpt-status"></div>
+    </section>
+
+    <!-- Stats -->
+    <section class="card" id="stats-card">
+      <h2 class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Stats
+      </h2>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-value" id="stat-model">—</span>
+          <span class="stat-label">Model</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-time">—</span>
+          <span class="stat-label">Inference</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-device">—</span>
+          <span class="stat-label">Device</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-mode">—</span>
+          <span class="stat-label">Mode</span>
+        </div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- Center: upload + result -->
+  <section class="workspace">
+
+    <!-- Upload zone -->
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-inner" id="upload-inner">
+        <div class="upload-icon-wrap">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 002-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+        </div>
+        <h3 class="upload-title">Drop your image here</h3>
+        <p class="upload-hint">or <label class="upload-link" for="file-input">browse files</label></p>
+        <p class="upload-formats">PNG, JPEG, BMP, WEBP — up to 32 MB</p>
+        <input type="file" id="file-input" accept="image/*" hidden />
+      </div>
+    </div>
+
+    <!-- Translate button -->
+    <div class="action-row">
+      <button class="btn-translate" id="btn-translate" disabled>
+        <span class="btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </span>
+        <span id="btn-label">Translate Image</span>
+      </button>
+      <button class="btn-clear hidden" id="btn-clear">✕ Clear</button>
+    </div>
+
+    <!-- Before / After result viewer -->
+    <div class="result-viewer hidden" id="result-viewer">
+      <div class="result-header">
+        <span class="result-title">Result</span>
+        <div class="result-tabs">
+          <button class="tab active" id="tab-side">Side by Side</button>
+          <button class="tab" id="tab-slider">Slider</button>
+        </div>
+        <button class="btn-download" id="btn-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Download
+        </button>
+      </div>
+
+      <!-- Side-by-side view -->
+      <div class="side-view" id="side-view">
+        <div class="img-box">
+          <div class="img-label">Input</div>
+          <img id="input-img" src="" alt="Input image" />
+        </div>
+        <div class="arrow-sep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+        <div class="img-box">
+          <div class="img-label">Translated</div>
+          <img id="output-img" src="" alt="Translated image" />
+        </div>
+      </div>
+
+      <!-- Slider view -->
+      <div class="slider-view hidden" id="slider-view">
+        <div class="compare-wrap" id="compare-wrap">
+          <img class="compare-before" id="compare-before" src="" alt="Before" />
+          <img class="compare-after" id="compare-after" src="" alt="After" />
+          <div class="compare-handle" id="compare-handle">
+            <div class="handle-line"></div>
+            <div class="handle-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3"/></svg>
+            </div>
+          </div>
+          <div class="compare-label before-label">Before</div>
+          <div class="compare-label after-label">After</div>
+        </div>
+      </div>
+
+      <!-- Demo mode banner -->
+      <div class="demo-banner hidden" id="demo-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <strong>Demo Mode</strong> — output is from untrained (random) weights. Load a <em>.pth checkpoint</em> to see real translations.
+      </div>
+    </div>
+
+    <!-- Spinner overlay -->
+    <div class="spinner-overlay hidden" id="spinner">
+      <div class="spinner-content">
+        <div class="spinner-ring"></div>
+        <p class="spinner-text">Translating…</p>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ── Toast ────────────────────────────────────────────────────── -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

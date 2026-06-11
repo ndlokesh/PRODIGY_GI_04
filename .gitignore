@@ -1,0 +1,27 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyCharm / VS Code settings
+.idea/
+.vscode/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Virtual environment folders
+venv/
+.venv/
+env/
+
+# Data and large weights/checkpoints
+checkpoints/
+samples/
+webapp/checkpoints/
+webapp/samples/
+webapp/uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
